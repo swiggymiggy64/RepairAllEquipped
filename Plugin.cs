@@ -8,7 +8,7 @@ namespace RepairAllEquipped
     [BepInDependency("com.SPT.core", "4.1.0")]
     public class Plugin : BaseUnityPlugin
     {
-        public const string PluginGuid = "com.repairallequipped.client";
+        public const string PluginGuid = "com.mad-mike333.repairallequipped";
         public const string PluginName = "Repair All Equipped";
         public const string PluginVersion = "1.0.0";
 
