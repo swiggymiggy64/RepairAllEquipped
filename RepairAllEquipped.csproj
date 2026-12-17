@@ -5,7 +5,7 @@
     <AssemblyName>RepairAllEquipped</AssemblyName>
     <RootNamespace>RepairAllEquipped</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <Version>1.2.0</Version>
+    <Version>1.0.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 
     <!--
@@ -16,6 +16,8 @@
     <SptDir Condition="'$(SptDir)' == ''">$(MSBuildThisFileDirectory)..\..\</SptDir>
     <ManagedDir>$(SptDir)EscapeFromTarkov_Data\Managed\</ManagedDir>
     <PluginOutDir>$(SptDir)BepInEx\plugins\RepairAllEquipped\</PluginOutDir>
+    <!-- Release-ready copy with the same folder layout as an SPT install, for zipping. -->
+    <BuildOutDir>$(MSBuildThisFileDirectory)build\BepInEx\plugins\RepairAllEquipped\</BuildOutDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,9 +36,10 @@
     <Reference Include="UnityEngine.UIModule"><HintPath>$(ManagedDir)UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
-  <!-- Copy the built plugin into BepInEx/plugins/RepairAllEquipped -->
+  <!-- Copy the built plugin into the SPT install and into build\, both as BepInEx/plugins/RepairAllEquipped -->
   <Target Name="CopyToPlugins" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOutDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BuildOutDir)" />
   </Target>
 
 </Project>

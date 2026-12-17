@@ -39,18 +39,19 @@ namespace RepairAllEquipped
         }
 
         /// <summary>
-        /// Turns the Trader setting into a trader ID. Returns null for "Cheapest".
+        /// Turns the Trader setting into a trader ID. A blank setting means the first repair trader.
         /// Accepts an ID or a localized name; unknown values are returned as-is.
+        /// Returns null only when the setting is blank and no repair traders are available.
         /// </summary>
         public static string ResolveTraderId(string setting)
         {
-            if (string.IsNullOrWhiteSpace(setting) || setting.Equals(Plugin.Cheapest, StringComparison.OrdinalIgnoreCase))
+            List<Trader> traders = GetRepairTraders();
+            if (string.IsNullOrWhiteSpace(setting))
             {
-                return null;
+                return traders.FirstOrDefault()?.Id;
             }
 
             string value = setting.Trim();
-            List<Trader> traders = GetRepairTraders();
             Trader match = traders.FirstOrDefault(t => t.Id == value)
                 ?? traders.FirstOrDefault(t => string.Equals(t.LocalizedName, value, StringComparison.OrdinalIgnoreCase));
             return match?.Id ?? value;
@@ -62,14 +63,14 @@ namespace RepairAllEquipped
             RepairController repairController = GetRepairController();
             if (uiContext == null || repairController == null)
             {
-                NotificationManager.DisplayWarningNotification("Repair All: repairs aren't available right now.");
+                NotificationManager.DisplayWarningNotification($"{Plugin.PluginName}: repairs aren't available right now.");
                 return;
             }
 
             List<RepairJob> jobs = PlanRepairs(equipment, repairController);
             if (jobs.Count == 0)
             {
-                NotificationManager.DisplayMessageNotification("Repair All: nothing needs repairing.");
+                NotificationManager.DisplayMessageNotification($"{Plugin.PluginName}: nothing needs repairing.");
                 return;
             }
 
@@ -79,13 +80,13 @@ namespace RepairAllEquipped
             {
                 uiContext.ShowMessageWindow(
                     $"Repairing everything costs ₽{totalPrice:N0}, but you only have ₽{stashRubles:N0} in your stash.",
-                    null, () => { }, "Repair All");
+                    null, () => { }, Plugin.PluginName);
                 return;
             }
 
             if (Plugin.AskBeforeRepairing.Value)
             {
-                bool confirmed = await uiContext.ShowMessageWindow(BuildSummary(jobs, totalPrice), null, () => { }, "Repair All").WindowResult;
+                bool confirmed = await uiContext.ShowMessageWindow(BuildSummary(jobs, totalPrice), null, () => { }, Plugin.PluginName).WindowResult;
                 if (!confirmed)
                 {
                     return;
@@ -120,7 +121,7 @@ namespace RepairAllEquipped
             if (failures.Count > 0)
             {
                 uiContext.ShowMessageWindow("Some items could not be repaired:\n\n" + string.Join("\n", failures),
-                    null, () => { }, "Repair All");
+                    null, () => { }, Plugin.PluginName);
             }
         }
 

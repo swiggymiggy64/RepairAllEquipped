@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using EFT;
 using EFT.Communications;
 using EFT.InventoryLogic;
@@ -31,8 +30,6 @@ namespace RepairAllEquipped
 
         private static readonly Color ListBackground = new Color(0.06f, 0.07f, 0.075f, 0.97f);
         private static readonly Color SelectedText = new Color(0.89f, 0.78f, 0.47f, 1f);
-
-        private static bool _hierarchyLogged;
 
         private RectTransform _root;
         private RectTransform _parentRect;
@@ -64,14 +61,8 @@ namespace RepairAllEquipped
                 : null;
             if (statsBar == null)
             {
-                Plugin.Log.LogWarning("Repair All: couldn't find the weight/health bar, button not added.");
+                Plugin.Log.LogWarning($"{Plugin.PluginName}: couldn't find the weight/health bar, button not added.");
                 return null;
-            }
-
-            if (!_hierarchyLogged)
-            {
-                _hierarchyLogged = true;
-                LogHierarchy(statsBar, (RectTransform)itemsPanel.transform);
             }
 
             // Own canvas so the controls draw above the panel and receive clicks.
@@ -297,10 +288,11 @@ namespace RepairAllEquipped
                 Destroy(child.gameObject);
             }
 
-            var options = new List<(string Id, string Label)> { (Plugin.Cheapest, "CHEAPEST") };
-            options.AddRange(RepairAllService.GetRepairTraders().Select(t => (t.Id, t.LocalizedName.ToUpperInvariant())));
+            var options = RepairAllService.GetRepairTraders()
+                .Select(t => (Id: t.Id, Label: t.LocalizedName.ToUpperInvariant()))
+                .ToList();
 
-            string selectedId = RepairAllService.ResolveTraderId(Plugin.Trader.Value) ?? Plugin.Cheapest;
+            string selectedId = RepairAllService.ResolveTraderId(Plugin.Trader.Value);
             float optionHeight = Mathf.Round(ControlHeight() * OptionHeightFactor);
             RefreshTextSizes();
             float width = Plugin.TraderListWidth.Value;
@@ -350,8 +342,8 @@ namespace RepairAllEquipped
             }
             else
             {
-                // "Cheapest", or a trader that isn't available right now - show the raw setting.
-                _selectorLabel.text = id == null ? "CHEAPEST" : Plugin.Trader.Value.ToUpperInvariant();
+                // No traders loaded yet, or a trader that isn't available right now - show the raw setting.
+                _selectorLabel.text = id == null ? "TRADER" : Plugin.Trader.Value.ToUpperInvariant();
             }
         }
 
@@ -365,7 +357,7 @@ namespace RepairAllEquipped
 
             if (_equipment == null || _profile == null)
             {
-                NotificationManager.DisplayWarningNotification("Repair All: equipment not loaded yet.");
+                NotificationManager.DisplayWarningNotification($"{Plugin.PluginName}: equipment not loaded yet.");
                 return;
             }
 
@@ -377,8 +369,8 @@ namespace RepairAllEquipped
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogError($"Repair All failed: {ex}");
-                NotificationManager.DisplayWarningNotification("Repair All failed, see BepInEx\\LogOutput.log.");
+                Plugin.Log.LogError($"{Plugin.PluginName} failed: {ex}");
+                NotificationManager.DisplayWarningNotification($"{Plugin.PluginName} failed, see BepInEx\\LogOutput.log.");
             }
             finally
             {
@@ -527,37 +519,6 @@ namespace RepairAllEquipped
             }
 
             return panel._presetSaveButton != null ? panel._presetSaveButton.targetGraphic as Image : null;
-        }
-
-        /// <summary>Logs the stats bar's layout once, to help tune the offsets after game UI changes.</summary>
-        private static void LogHierarchy(RectTransform root, RectTransform itemsPanel)
-        {
-            var sb = new StringBuilder("Stats bar layout (for tuning Repair All):\n");
-            var corners = new Vector3[4];
-            root.GetWorldCorners(corners);
-            Vector2 min = itemsPanel.InverseTransformPoint(corners[0]);
-            Vector2 max = itemsPanel.InverseTransformPoint(corners[2]);
-            sb.AppendLine($"ItemsPanel rect={itemsPanel.rect}; stats bar in ItemsPanel space: {min} .. {max}");
-            Walk(root, 0);
-            Plugin.Log.LogInfo(sb.ToString());
-
-            void Walk(Transform t, int depth)
-            {
-                var rect = t as RectTransform;
-                Image image = t.GetComponent<Image>();
-                sb.Append(new string(' ', depth * 2)).Append(t.name)
-                    .Append(rect != null ? $" rect={rect.rect.width:0}x{rect.rect.height:0}" : "")
-                    .Append(image != null ? $" image={(image.sprite != null ? image.sprite.name : "none")}/{image.type}" : "")
-                    .AppendLine();
-
-                if (depth < 3)
-                {
-                    foreach (Transform child in t)
-                    {
-                        Walk(child, depth + 1);
-                    }
-                }
-            }
         }
     }
 }

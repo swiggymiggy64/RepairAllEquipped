@@ -10,10 +10,7 @@ namespace RepairAllEquipped
     {
         public const string PluginGuid = "com.repairallequipped.client";
         public const string PluginName = "Repair All Equipped";
-        public const string PluginVersion = "1.2.0";
-
-        /// <summary>Trader setting value meaning "pick the cheapest trader for each item".</summary>
-        public const string Cheapest = "Cheapest";
+        public const string PluginVersion = "1.0.0";
 
         internal static ManualLogSource Log;
 
@@ -30,11 +27,11 @@ namespace RepairAllEquipped
         {
             Log = Logger;
 
-            Trader = Config.Bind("1. Repair", "Trader", Cheapest,
-                "Who repairs your gear: Cheapest (cheapest trader for each item) or a trader's ID or name. " +
+            Trader = Config.Bind("1. Repair", "Trader", "",
+                "Who repairs your gear: a trader's ID or name. Leave blank to use the first trader in the list. " +
                 "Easier to set with the trader list next to the REPAIR ALL button. " +
                 "If the chosen trader can't repair an item, the cheapest trader that can is used instead.");
-            AskBeforeRepairing = Config.Bind("1. Repair", "Confirm before repairing (off = one-click repair)", true,
+            AskBeforeRepairing = Config.Bind("1. Repair", "Confirm before repairing (off for one-click repair)", true,
                 "On: show a list of what will be repaired, by whom and the total price, and wait for you to confirm before paying. " +
                 "Off: repair everything straight away with one click.");
 
