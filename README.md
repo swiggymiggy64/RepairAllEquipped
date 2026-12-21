@@ -23,6 +23,10 @@ don't have to visit the trader repair screen one item at a time.
 - **Confirmation or one-click.** By default you see a list of what will be
   repaired, by which trader or kit and at what price, before you pay. Turn this off for
   instant one-click repairs.
+- **Put it where it fits.** Hold **Left Alt** on the character screen and drag
+  the handle that appears to move the controls. Lay them out in one row, two
+  rows or a column, and hide the trader list or the KITS label to save room.
+  Handy with mods that change the character screen, such as Live Gear Preview.
 - **Safety checks.** The mod stops if you don't have enough roubles in your
   stash. It also tells you when nothing needs repairing or an item couldn't be
   repaired.
@@ -67,7 +71,7 @@ counts the first kit's points in that case but still drains all of them.
 
 ## Installation
 
-1. Download `RepairAllEquipped-1.1.0.zip`.
+1. Download `RepairAllEquipped-1.2.0.zip`.
 2. Extract it into your SPT folder (the one with `EscapeFromTarkov.exe`). This
    puts `RepairAllEquipped.dll` in `BepInEx\plugins\RepairAllEquipped\`.
 3. Start the game. The button appears on the character screen, just above the
@@ -89,17 +93,31 @@ All Equipped**.
 
 ### 2. Layout
 
-If the button doesn't fit your screen, use these settings to move or resize it.
+If the controls don't fit your screen, or another mod puts something in the
+same place, use these settings to move or rearrange them.
 
-| Setting             | Default | What it does                                                                       |
-| ------------------- | ------- | ---------------------------------------------------------------------------------- |
-| Left offset         | 20      | Distance from the left edge of the weight/health bar.                              |
-| Gap above stats bar | 15      | Space between the weight/health bar and the controls.                              |
-| Repair button width | 150     | Width of the REPAIR ALL button.                                                    |
-| Kits box width      | 100     | Width of the KITS box.                                                             |
-| Trader list width   | 200     | Width of the trader drop-down.                                                     |
-| Button height       | 40      | Height of the button, the KITS box and the drop-down.                              |
-| Text size           | 20      | Font size of the button and list text. It shrinks further if the text doesn't fit. |
+**To move the controls,** hold **Left Alt** on the character screen. A handle
+appears at the left of the controls: drag it to where you want them. The new
+position is saved to the two position settings below. To put them back, reset
+those two settings in F12.
+
+| Setting             | Default   | What it does                                                                                                      |
+| ------------------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| Arrangement         | One row   | **One row:** side by side. **Two rows:** REPAIR ALL and KITS on top, the trader list underneath. **Column:** stacked, all as wide as the widest one. |
+| Show trader list    | On        | Off hides the trader drop-down. Pick the trader with the **Trader** setting in 1. Repair instead.               |
+| Show KITS label     | On        | Off shows only the tick box, which takes less room. Hover over it to see what it does.                           |
+| Move key            | Left Alt  | Hold it to show the handle for moving the controls.                                                               |
+| Horizontal position | 20        | Distance from the left edge of the weight/health bar. Negative values move the controls left. From −1000 to 1000. |
+| Vertical position   | 15        | Height above the weight/health bar. Negative values move the controls down. From −1000 to 1000.                   |
+| Repair button width | 150       | Width of the REPAIR ALL button.                                                                                   |
+| Kits box width      | 100       | Width of the KITS box when its label is shown.                                                                    |
+| Trader list width   | 200       | Width of the trader drop-down.                                                                                    |
+| Button height       | 40        | Height of the button, the KITS box and the drop-down.                                                             |
+| Text size           | 20        | Font size of the button and list text. It shrinks further if the text doesn't fit.                                |
+
+Updating from 1.1.0 or earlier: the old **Left offset** and **Gap above stats
+bar** settings are now **Horizontal position** and **Vertical position**. Any
+values you set are carried over.
 
 ## Troubleshooting
 

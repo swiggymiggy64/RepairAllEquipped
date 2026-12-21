@@ -8,6 +8,7 @@ using EFT.Trading;
 using EFT.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace RepairAllEquipped
@@ -31,6 +32,12 @@ namespace RepairAllEquipped
         private const float CheckboxSize = 16f;
         private const float CheckboxBorder = 2f;
         private const float CheckboxLeft = 12f;
+        private const float TickBoxOnlyWidth = CheckboxLeft * 2f + CheckboxSize;
+
+        private const float HandleWidth = 18f;
+        private const float HandleGap = 4f;
+        private const float HandleDotSize = 3f;
+        private const float HandleDotSpacing = 6f;
 
         private static readonly Color ListBackground = new Color(0.06f, 0.07f, 0.075f, 0.97f);
         private static readonly Color SelectedText = new Color(0.89f, 0.78f, 0.47f, 1f);
@@ -48,12 +55,20 @@ namespace RepairAllEquipped
         private RectTransform _kitsRect;
         private TextMeshProUGUI _kitsLabel;
         private Color _kitsLabelColour;
+        private RectTransform _kitsCheckboxRect;
         private Image _kitsCheckFill;
         private HoverTooltip _kitsTooltip;
         private Button _selectorButton;
         private RectTransform _selectorRect;
         private TextMeshProUGUI _selectorLabel;
         private RectTransform _listRect;
+        private RectTransform _handleRect;
+
+        // While the handle is dragged the position lives here; it is saved to the settings when the drag ends.
+        private bool _moving;
+        private Vector2 _moveStartPointer;
+        private Vector2 _moveStartPosition;
+        private Vector2 _movePosition;
 
         private InventoryEquipment _equipment;
         private Profile _profile;
@@ -132,15 +147,9 @@ namespace RepairAllEquipped
             list.AddComponent<Image>().color = ListBackground;
             list.SetActive(false);
 
-            Plugin.OffsetX.SettingChanged += OnSettingChanged;
-            Plugin.TextSize.SettingChanged += OnSettingChanged;
-            Plugin.OffsetY.SettingChanged += OnSettingChanged;
-            Plugin.ButtonWidth.SettingChanged += OnSettingChanged;
-            Plugin.TraderListWidth.SettingChanged += OnSettingChanged;
-            Plugin.Height.SettingChanged += OnSettingChanged;
-            Plugin.Trader.SettingChanged += OnSettingChanged;
-            Plugin.KitsToggleWidth.SettingChanged += OnSettingChanged;
-            Plugin.UseRepairKits.SettingChanged += OnSettingChanged;
+            BuildMoveHandle();
+
+            Plugin.Settings.SettingChanged += OnSettingChanged;
 
             ApplyLayout();
             RefreshSelectorLabel();
@@ -171,6 +180,7 @@ namespace RepairAllEquipped
             boxRect.pivot = new Vector2(0f, 0.5f);
             boxRect.anchoredPosition = new Vector2(CheckboxLeft, 0f);
             boxRect.sizeDelta = new Vector2(CheckboxSize, CheckboxSize);
+            _kitsCheckboxRect = boxRect;
 
             GameObject fill = NewChild(box.transform, "Fill");
             var fillRect = (RectTransform)fill.transform;
@@ -181,6 +191,79 @@ namespace RepairAllEquipped
 
             _kitsTooltip = _kitsButton.gameObject.AddComponent<HoverTooltip>();
             _kitsTooltip.GetText = RepairAllService.DescribeStashKits;
+        }
+
+        /// <summary>The grip at the left of the controls, hidden until the move key is held.</summary>
+        private void BuildMoveHandle()
+        {
+            var go = new GameObject("MoveHandle", typeof(RectTransform));
+            go.transform.SetParent(_root, false);
+            _handleRect = (RectTransform)go.transform;
+            AddBackground(go).raycastTarget = true;
+
+            // Two columns of three dots.
+            for (int column = 0; column < 2; column++)
+            {
+                for (int row = 0; row < 3; row++)
+                {
+                    GameObject dot = NewChild(go.transform, "Dot");
+                    Image image = dot.AddComponent<Image>();
+                    image.color = CheckboxEdge;
+                    image.raycastTarget = false;
+                    var rect = (RectTransform)dot.transform;
+                    rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                    rect.sizeDelta = new Vector2(HandleDotSize, HandleDotSize);
+                    rect.anchoredPosition = new Vector2((column - 0.5f) * HandleDotSpacing, (row - 1) * HandleDotSpacing);
+                }
+            }
+
+            go.AddComponent<MoveHandle>().Owner = this;
+            go.AddComponent<HoverTooltip>().GetText = () => "Drag to move the REPAIR ALL controls.";
+            go.SetActive(false);
+        }
+
+        internal void BeginMove(PointerEventData eventData)
+        {
+            CloseList();
+            _moveStartPointer = PointerInParent(eventData);
+            _moveStartPosition = new Vector2(Plugin.PositionX.Value, Plugin.PositionY.Value);
+            _movePosition = _moveStartPosition;
+            _moving = true;
+        }
+
+        internal void Move(PointerEventData eventData)
+        {
+            if (!_moving)
+            {
+                return;
+            }
+
+            Vector2 position = _moveStartPosition + PointerInParent(eventData) - _moveStartPointer;
+            _movePosition = new Vector2(
+                Mathf.Clamp(position.x, -Plugin.PositionLimit, Plugin.PositionLimit),
+                Mathf.Clamp(position.y, -Plugin.PositionLimit, Plugin.PositionLimit));
+            ApplyLayout();
+        }
+
+        /// <summary>Saves where the controls were dropped. Saving only here keeps the config file from being written every frame.</summary>
+        internal void EndMove()
+        {
+            if (!_moving)
+            {
+                return;
+            }
+
+            _moving = false;
+            Plugin.PositionX.Value = Mathf.Round(_movePosition.x);
+            Plugin.PositionY.Value = Mathf.Round(_movePosition.y);
+            ApplyLayout();
+        }
+
+        private Vector2 PointerInParent(PointerEventData eventData)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                _parentRect, eventData.position, eventData.pressEventCamera, out Vector2 local);
+            return local;
         }
 
         private void RefreshKitsToggle()
@@ -221,19 +304,16 @@ namespace RepairAllEquipped
         private void OnDisable()
         {
             CloseList();
+            EndMove();
+            if (_handleRect != null)
+            {
+                _handleRect.gameObject.SetActive(false);
+            }
         }
 
         private void OnDestroy()
         {
-            Plugin.OffsetX.SettingChanged -= OnSettingChanged;
-            Plugin.TextSize.SettingChanged -= OnSettingChanged;
-            Plugin.OffsetY.SettingChanged -= OnSettingChanged;
-            Plugin.ButtonWidth.SettingChanged -= OnSettingChanged;
-            Plugin.TraderListWidth.SettingChanged -= OnSettingChanged;
-            Plugin.Height.SettingChanged -= OnSettingChanged;
-            Plugin.Trader.SettingChanged -= OnSettingChanged;
-            Plugin.KitsToggleWidth.SettingChanged -= OnSettingChanged;
-            Plugin.UseRepairKits.SettingChanged -= OnSettingChanged;
+            Plugin.Settings.SettingChanged -= OnSettingChanged;
         }
 
         private void LateUpdate()
@@ -244,6 +324,13 @@ namespace RepairAllEquipped
 
         private void Update()
         {
+            // The move handle shows while the move key is held, and stays until a drag that started ends.
+            bool showHandle = _moving || Plugin.MoveKey.Value.IsPressed();
+            if (_handleRect.gameObject.activeSelf != showHandle)
+            {
+                _handleRect.gameObject.SetActive(showHandle);
+            }
+
             // Close the drop-down when clicking anywhere outside it.
             if (_listRect.gameObject.activeSelf
                 && Input.GetMouseButtonDown(0)
@@ -296,41 +383,98 @@ namespace RepairAllEquipped
 
             float height = ControlHeight();
             float buttonWidth = Plugin.ButtonWidth.Value;
-            float kitsWidth = Plugin.KitsToggleWidth.Value;
+            bool showKitsLabel = Plugin.ShowKitsLabel.Value;
+            float kitsWidth = showKitsLabel ? Plugin.KitsToggleWidth.Value : TickBoxOnlyWidth;
+            bool showList = Plugin.ShowTraderList.Value;
             float listWidth = Plugin.TraderListWidth.Value;
-            float selectorX = buttonWidth + InnerGap + kitsWidth + InnerGap;
+
+            // Each control's rect inside the block, measured from the block's bottom-left corner.
+            Rect repair, kits, list;
+            Vector2 size;
+            switch (Plugin.Arrangement.Value)
+            {
+                case ControlsArrangement.TwoRows:
+                {
+                    // REPAIR ALL and KITS on top, the trader list underneath.
+                    float topRowWidth = buttonWidth + InnerGap + kitsWidth;
+                    float width = showList ? Mathf.Max(topRowWidth, listWidth) : topRowWidth;
+                    float topRowY = showList ? height + InnerGap : 0f;
+                    repair = new Rect(0f, topRowY, buttonWidth, height);
+                    kits = new Rect(buttonWidth + InnerGap, topRowY, kitsWidth, height);
+                    list = new Rect(0f, 0f, width, height);
+                    size = new Vector2(width, topRowY + height);
+                    break;
+                }
+                case ControlsArrangement.Column:
+                {
+                    // Stacked top to bottom, all as wide as the widest.
+                    float width = Mathf.Max(buttonWidth, kitsWidth, showList ? listWidth : 0f);
+                    int rows = showList ? 3 : 2;
+                    float step = height + InnerGap;
+                    repair = new Rect(0f, (rows - 1) * step, width, height);
+                    kits = new Rect(0f, (rows - 2) * step, width, height);
+                    list = new Rect(0f, 0f, width, height);
+                    size = new Vector2(width, rows * height + (rows - 1) * InnerGap);
+                    break;
+                }
+                default:
+                {
+                    float listX = buttonWidth + InnerGap + kitsWidth + InnerGap;
+                    repair = new Rect(0f, 0f, buttonWidth, height);
+                    kits = new Rect(buttonWidth + InnerGap, 0f, kitsWidth, height);
+                    list = new Rect(listX, 0f, listWidth, height);
+                    size = new Vector2(showList ? listX + listWidth : listX - InnerGap, height);
+                    break;
+                }
+            }
 
             // Top-left corner of the stats bar, in our parent's space (relative to its centre, matching our anchors).
             Vector2 topLeft = _parentRect.InverseTransformPoint(
                 _anchorRect.TransformPoint(new Vector3(_anchorRect.rect.xMin, _anchorRect.rect.yMax, 0f)));
-            Vector2 position = topLeft - _parentRect.rect.center + new Vector2(Plugin.OffsetX.Value, Plugin.OffsetY.Value);
+            Vector2 offset = _moving ? _movePosition : new Vector2(Plugin.PositionX.Value, Plugin.PositionY.Value);
+            Vector2 position = topLeft - _parentRect.rect.center + offset;
             if ((_root.anchoredPosition - position).sqrMagnitude > 0.01f)
             {
                 _root.anchoredPosition = position;
             }
 
-            var size = new Vector2(selectorX + listWidth, height);
             if ((_root.sizeDelta - size).sqrMagnitude > 0.01f)
             {
                 _root.sizeDelta = size;
             }
 
-            Place(_repairRect, 0f, buttonWidth, height);
-            Place(_kitsRect, buttonWidth + InnerGap, kitsWidth, height);
-            Place(_selectorRect, selectorX, listWidth, height);
+            Place(_repairRect, repair);
+            Place(_kitsRect, kits);
+            Place(_selectorRect, list);
+            Place(_handleRect, new Rect(-(HandleWidth + HandleGap), 0f, HandleWidth, size.y));
 
-            // The drop-down opens upwards, directly above the selector.
+            // Without its label the KITS box is just the tick box, centred.
+            if (_kitsLabel.enabled != showKitsLabel)
+            {
+                _kitsLabel.enabled = showKitsLabel;
+            }
+            Vector2 boxAnchor = showKitsLabel ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0.5f);
+            _kitsCheckboxRect.anchorMin = _kitsCheckboxRect.anchorMax = _kitsCheckboxRect.pivot = boxAnchor;
+            _kitsCheckboxRect.anchoredPosition = new Vector2(showKitsLabel ? CheckboxLeft : 0f, 0f);
+
+            if (_selectorButton.gameObject.activeSelf != showList)
+            {
+                _selectorButton.gameObject.SetActive(showList);
+                CloseList();
+            }
+
+            // The drop-down opens upwards from the top of the selector, at the selector's width.
             _listRect.anchorMin = _listRect.anchorMax = Vector2.zero;
             _listRect.pivot = Vector2.zero;
-            _listRect.anchoredPosition = new Vector2(selectorX, height + 2f);
+            _listRect.anchoredPosition = new Vector2(list.x, list.y + height + 2f);
         }
 
-        private static void Place(RectTransform rect, float x, float width, float height)
+        private static void Place(RectTransform rect, Rect area)
         {
             rect.anchorMin = rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;
-            rect.anchoredPosition = new Vector2(x, 0f);
-            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = area.position;
+            rect.sizeDelta = area.size;
         }
 
         private void ToggleList()
@@ -368,7 +512,7 @@ namespace RepairAllEquipped
             string selectedId = RepairAllService.ResolveTraderId(Plugin.Trader.Value);
             float optionHeight = Mathf.Round(ControlHeight() * OptionHeightFactor);
             RefreshTextSizes();
-            float width = Plugin.TraderListWidth.Value;
+            float width = _selectorRect.sizeDelta.x;
 
             for (int i = 0; i < options.Count; i++)
             {
@@ -464,21 +608,7 @@ namespace RepairAllEquipped
 
             if (withBackground)
             {
-                Image image = go.AddComponent<Image>();
-                image.raycastTarget = false;
-                Image source = _style.Background;
-                if (source != null)
-                {
-                    image.sprite = source.sprite;
-                    image.type = source.type;
-                    image.color = source.color;
-                    image.material = source.material;
-                    image.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
-                }
-                else
-                {
-                    image.color = new Color(0.1f, 0.11f, 0.12f, 0.85f);
-                }
+                AddBackground(go);
             }
 
             // Transparent overlay that the button tints on hover/press.
@@ -508,6 +638,27 @@ namespace RepairAllEquipped
             label.overflowMode = TextOverflowModes.Ellipsis;
             CopyTextStyle(label);
             return button;
+        }
+
+        /// <summary>Adds the game-styled background used by every control. It ignores clicks unless the caller turns them on.</summary>
+        private Image AddBackground(GameObject go)
+        {
+            Image image = go.AddComponent<Image>();
+            image.raycastTarget = false;
+            Image source = _style.Background;
+            if (source != null)
+            {
+                image.sprite = source.sprite;
+                image.type = source.type;
+                image.color = source.color;
+                image.material = source.material;
+                image.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
+            }
+            else
+            {
+                image.color = new Color(0.1f, 0.11f, 0.12f, 0.85f);
+            }
+            return image;
         }
 
         private void CopyTextStyle(TextMeshProUGUI label)
