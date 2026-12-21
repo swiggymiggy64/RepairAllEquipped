@@ -28,8 +28,13 @@ namespace RepairAllEquipped
         private const float InnerGap = 8f;
         private const float OptionHeightFactor = 0.85f;
 
+        private const float CheckboxSize = 16f;
+        private const float CheckboxBorder = 2f;
+        private const float CheckboxLeft = 12f;
+
         private static readonly Color ListBackground = new Color(0.06f, 0.07f, 0.075f, 0.97f);
         private static readonly Color SelectedText = new Color(0.89f, 0.78f, 0.47f, 1f);
+        private static readonly Color CheckboxEdge = new Color(0.55f, 0.55f, 0.52f, 1f);
 
         private RectTransform _root;
         private RectTransform _parentRect;
@@ -38,6 +43,13 @@ namespace RepairAllEquipped
 
         private Button _repairButton;
         private RectTransform _repairRect;
+        private HoverTooltip _repairTooltip;
+        private Button _kitsButton;
+        private RectTransform _kitsRect;
+        private TextMeshProUGUI _kitsLabel;
+        private Color _kitsLabelColour;
+        private Image _kitsCheckFill;
+        private HoverTooltip _kitsTooltip;
         private Button _selectorButton;
         private RectTransform _selectorRect;
         private TextMeshProUGUI _selectorLabel;
@@ -102,6 +114,10 @@ namespace RepairAllEquipped
             _repairButton = MakeButton(_root, "RepairAllButton", "REPAIR ALL", true, out _);
             _repairRect = (RectTransform)_repairButton.transform;
             _repairButton.onClick.AddListener(OnRepairClicked);
+            _repairTooltip = _repairButton.gameObject.AddComponent<HoverTooltip>();
+            _repairTooltip.GetText = RepairAllService.DescribeRepairButton;
+
+            BuildKitsToggle();
 
             _selectorButton = MakeButton(_root, "TraderSelector", "", true, out _selectorLabel);
             _selectorRect = (RectTransform)_selectorButton.transform;
@@ -123,9 +139,60 @@ namespace RepairAllEquipped
             Plugin.TraderListWidth.SettingChanged += OnSettingChanged;
             Plugin.Height.SettingChanged += OnSettingChanged;
             Plugin.Trader.SettingChanged += OnSettingChanged;
+            Plugin.KitsToggleWidth.SettingChanged += OnSettingChanged;
+            Plugin.UseRepairKits.SettingChanged += OnSettingChanged;
 
             ApplyLayout();
             RefreshSelectorLabel();
+            RefreshKitsToggle();
+        }
+
+        /// <summary>The KITS box: a checkbox and label that turn gold when repair kits are used.</summary>
+        private void BuildKitsToggle()
+        {
+            _kitsButton = MakeButton(_root, "KitsToggle", "KITS", true, out _kitsLabel);
+            _kitsRect = (RectTransform)_kitsButton.transform;
+            _kitsLabel.alignment = TextAlignmentOptions.Left;
+            _kitsLabel.margin = new Vector4(CheckboxLeft + CheckboxSize + 10f, 0f, 8f, 0f);
+            _kitsLabelColour = _kitsLabel.color;
+            _kitsButton.onClick.AddListener(() =>
+            {
+                CloseList();
+                Plugin.UseRepairKits.Value = !Plugin.UseRepairKits.Value;
+            });
+
+            var box = new GameObject("Checkbox", typeof(RectTransform));
+            box.transform.SetParent(_kitsRect, false);
+            Image edge = box.AddComponent<Image>();
+            edge.color = CheckboxEdge;
+            edge.raycastTarget = false;
+            var boxRect = (RectTransform)box.transform;
+            boxRect.anchorMin = boxRect.anchorMax = new Vector2(0f, 0.5f);
+            boxRect.pivot = new Vector2(0f, 0.5f);
+            boxRect.anchoredPosition = new Vector2(CheckboxLeft, 0f);
+            boxRect.sizeDelta = new Vector2(CheckboxSize, CheckboxSize);
+
+            GameObject fill = NewChild(box.transform, "Fill");
+            var fillRect = (RectTransform)fill.transform;
+            fillRect.offsetMin = new Vector2(CheckboxBorder, CheckboxBorder);
+            fillRect.offsetMax = new Vector2(-CheckboxBorder, -CheckboxBorder);
+            _kitsCheckFill = fill.AddComponent<Image>();
+            _kitsCheckFill.raycastTarget = false;
+
+            _kitsTooltip = _kitsButton.gameObject.AddComponent<HoverTooltip>();
+            _kitsTooltip.GetText = RepairAllService.DescribeStashKits;
+        }
+
+        private void RefreshKitsToggle()
+        {
+            if (_kitsLabel == null)
+            {
+                return;
+            }
+
+            bool on = Plugin.UseRepairKits.Value;
+            _kitsLabel.color = on ? SelectedText : _kitsLabelColour;
+            _kitsCheckFill.color = on ? SelectedText : ListBackground;
         }
 
         public void SetVisible(bool visible)
@@ -165,6 +232,8 @@ namespace RepairAllEquipped
             Plugin.TraderListWidth.SettingChanged -= OnSettingChanged;
             Plugin.Height.SettingChanged -= OnSettingChanged;
             Plugin.Trader.SettingChanged -= OnSettingChanged;
+            Plugin.KitsToggleWidth.SettingChanged -= OnSettingChanged;
+            Plugin.UseRepairKits.SettingChanged -= OnSettingChanged;
         }
 
         private void LateUpdate()
@@ -195,6 +264,7 @@ namespace RepairAllEquipped
             ApplyLayout();
             RefreshTextSizes();
             RefreshSelectorLabel();
+            RefreshKitsToggle();
         }
 
         /// <summary>Draw one layer above whatever canvas we're inside.</summary>
@@ -226,7 +296,9 @@ namespace RepairAllEquipped
 
             float height = ControlHeight();
             float buttonWidth = Plugin.ButtonWidth.Value;
+            float kitsWidth = Plugin.KitsToggleWidth.Value;
             float listWidth = Plugin.TraderListWidth.Value;
+            float selectorX = buttonWidth + InnerGap + kitsWidth + InnerGap;
 
             // Top-left corner of the stats bar, in our parent's space (relative to its centre, matching our anchors).
             Vector2 topLeft = _parentRect.InverseTransformPoint(
@@ -237,19 +309,20 @@ namespace RepairAllEquipped
                 _root.anchoredPosition = position;
             }
 
-            var size = new Vector2(buttonWidth + InnerGap + listWidth, height);
+            var size = new Vector2(selectorX + listWidth, height);
             if ((_root.sizeDelta - size).sqrMagnitude > 0.01f)
             {
                 _root.sizeDelta = size;
             }
 
             Place(_repairRect, 0f, buttonWidth, height);
-            Place(_selectorRect, buttonWidth + InnerGap, listWidth, height);
+            Place(_kitsRect, buttonWidth + InnerGap, kitsWidth, height);
+            Place(_selectorRect, selectorX, listWidth, height);
 
             // The drop-down opens upwards, directly above the selector.
             _listRect.anchorMin = _listRect.anchorMax = Vector2.zero;
             _listRect.pivot = Vector2.zero;
-            _listRect.anchoredPosition = new Vector2(buttonWidth + InnerGap, height + 2f);
+            _listRect.anchoredPosition = new Vector2(selectorX, height + 2f);
         }
 
         private static void Place(RectTransform rect, float x, float width, float height)
@@ -350,6 +423,8 @@ namespace RepairAllEquipped
         private async void OnRepairClicked()
         {
             CloseList();
+            _kitsTooltip?.Hide();
+            _repairTooltip?.Hide();
             if (_busy)
             {
                 return;
