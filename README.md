@@ -9,12 +9,15 @@ don't have to visit the trader repair screen one item at a time.
 SPT 5.0 changed how client mods work, so there is a separate version of the mod
 for each SPT version. Download the one that matches your SPT install.
 
-| Your SPT version | Branch                                                                       | Releases                           |
-| ---------------- | ---------------------------------------------------------------------------- | ---------------------------------- |
-| 5.0.x            | [`main`](https://github.com/swiggymiggy64/RepairAllEquipped/tree/main)       | Tagged `vX.Y.Z`                    |
-| 4.1.x            | [`spt-4.1`](https://github.com/swiggymiggy64/RepairAllEquipped/tree/spt-4.1) | `v1.2.0` and tags ending `-spt4.1` |
+| Your SPT version | Mod version | Branch                                                                       |
+| ---------------- | ----------- | ---------------------------------------------------------------------------- |
+| 5.0.x            | 2.x         | [`main`](https://github.com/swiggymiggy64/RepairAllEquipped/tree/main)       |
+| 4.1.x            | 1.x         | [`spt-4.1`](https://github.com/swiggymiggy64/RepairAllEquipped/tree/spt-4.1) |
 
-This branch is the **SPT 4.1** version. It is kept for players who haven't
+New features and fixes may come to both, under different version numbers: the
+release notes say which 1.x release matches which 2.x release.
+
+This branch is the **SPT 4.1** version (1.x). It is kept for players who haven't
 moved to SPT 5.0 yet.
 
 ## Features
@@ -84,8 +87,8 @@ counts the first kit's points in that case but still drains all of them.
 
 ## Installation
 
-1. Download the latest release zip for SPT 4.1 (`v1.2.0`, or a newer tag
-   ending `-spt4.1`).
+1. Download the latest 1.x release zip, for example
+   `RepairAllEquipped-1.2.0.zip`.
 2. Extract it into your SPT folder (the one with `EscapeFromTarkov.exe`). This
    puts `RepairAllEquipped.dll` in `BepInEx\plugins\RepairAllEquipped\`.
 3. Start the game. The button appears on the character screen, just above the
