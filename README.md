@@ -4,6 +4,18 @@ A client mod for SPT (Single Player Tarkov) that adds a **REPAIR ALL** button to
 the character screen. One click repairs everything you have equipped, so you
 don't have to visit the trader repair screen one item at a time.
 
+## Versions
+
+SPT 5.0 changed how client mods work, so there is a separate version of the mod
+for each SPT version. Download the one that matches your SPT install.
+
+| Your SPT version | Branch                                                                       | Releases                           |
+| ---------------- | ---------------------------------------------------------------------------- | ---------------------------------- |
+| 5.0.x            | [`main`](https://github.com/swiggymiggy64/RepairAllEquipped/tree/main)       | Tagged `vX.Y.Z`                    |
+| 4.1.x            | [`spt-4.1`](https://github.com/swiggymiggy64/RepairAllEquipped/tree/spt-4.1) | `v1.2.0` and tags ending `-spt4.1` |
+
+The 4.1 version is kept for players who haven't moved to SPT 5.0 yet.
+
 ## Features
 
 - **One button for all your gear.** Repairs every damaged item in your equipment
@@ -67,11 +79,11 @@ counts the first kit's points in that case but still drains all of them.
 
 ## Requirements
 
-- SPT 4.1.x
+- SPT 5.0.x. For SPT 4.1.x, use the [4.1 version](#versions).
 
 ## Installation
 
-1. Download `RepairAllEquipped-1.2.0.zip`.
+1. Download the latest release zip for SPT 5.0.
 2. Extract it into your SPT folder (the one with `EscapeFromTarkov.exe`). This
    puts `RepairAllEquipped.dll` in `BepInEx\plugins\RepairAllEquipped\`.
 3. Start the game. The button appears on the character screen, just above the
@@ -126,13 +138,15 @@ for lines mentioning Repair All.
 
 ## Building from source
 
-You need the .NET SDK. The project references DLLs from your SPT install, so
-tell the build where SPT is:
+You need the .NET 10 SDK and an SPT 5.0 install. The project references DLLs
+from that install, including the game assemblies BepInEx generates in
+`BepInEx\interop` the first time the game starts. Start the game once before
+building, then tell the build where SPT is:
 
 ```
-dotnet build -c Release -p:SptDir="C:\path\to\SPT\"
+dotnet build -c Release "-p:SptDir=C:\path\to\SPT"
 ```
 
-The path must end with a backslash. A Release build copies
-`RepairAllEquipped.dll` into `BepInEx\plugins\RepairAllEquipped\` in that SPT
-install.
+A Release build copies `RepairAllEquipped.dll` into
+`BepInEx\plugins\RepairAllEquipped\` in that SPT install. To build the 4.1
+version, check out the `spt-4.1` branch and follow its README.
