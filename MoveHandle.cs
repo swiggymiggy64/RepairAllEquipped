@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -7,6 +8,10 @@ namespace RepairAllEquipped
     public class MoveHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public RepairAllControls Owner;
+
+        public MoveHandle(IntPtr pointer) : base(pointer)
+        {
+        }
 
         public void OnBeginDrag(PointerEventData eventData)
         {

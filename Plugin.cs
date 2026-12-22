@@ -1,13 +1,15 @@
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Configuration;
 using UnityEngine;
 
 namespace RepairAllEquipped
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    [BepInDependency("com.SPT.core", "4.1.0")]
-    public class Plugin : BaseUnityPlugin
+    [BepInDependency("com.sptushonka.core", "5.0.0")]
+    public class Plugin : BasePlugin
     {
         public const string PluginGuid = "com.mad-mike333.repairallequipped";
         public const string PluginName = "Repair All Equipped";
@@ -18,7 +20,8 @@ namespace RepairAllEquipped
 
         private const string Layout = "2. Layout";
 
-        internal static ManualLogSource Log;
+        // Static copies of BasePlugin's Log and Config, for the rest of the mod.
+        internal static new ManualLogSource Log;
         internal static ConfigFile Settings;
 
         internal static ConfigEntry<string> Trader;
@@ -37,9 +40,9 @@ namespace RepairAllEquipped
         internal static ConfigEntry<float> Height;
         internal static ConfigEntry<float> TextSize;
 
-        private void Awake()
+        public override void Load()
         {
-            Log = Logger;
+            Log = base.Log;
             Settings = Config;
 
             Trader = Config.Bind("1. Repair", "Trader", "",

@@ -1,39 +1,59 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>RepairAllEquipped</AssemblyName>
     <RootNamespace>RepairAllEquipped</RootNamespace>
     <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
     <Version>1.2.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
 
     <!--
-      Path to your SPT install. By default this assumes the project sits two folders inside it
+      Path to your SPT 5.0 install. By default this assumes the project sits two folders inside it
       (e.g. SPT\_Mod experiments\RepairAllEquipped). Override on the command line if it lives elsewhere:
         dotnet build -c Release -p:SptDir="D:\SPT\"
     -->
     <SptDir Condition="'$(SptDir)' == ''">$(MSBuildThisFileDirectory)..\..\</SptDir>
-    <ManagedDir>$(SptDir)EscapeFromTarkov_Data\Managed\</ManagedDir>
-    <PluginOutDir>$(SptDir)BepInEx\plugins\RepairAllEquipped\</PluginOutDir>
+    <!-- With or without a trailing slash: a trailing \" on the command line would escape the closing quote. -->
+    <BepInExDir>$([MSBuild]::EnsureTrailingSlash('$(SptDir)'))BepInEx\</BepInExDir>
+    <InteropDir>$(BepInExDir)interop\</InteropDir>
+    <PluginOutDir>$(BepInExDir)plugins\RepairAllEquipped\</PluginOutDir>
     <!-- Release-ready copy with the same folder layout as an SPT install, for zipping. -->
     <BuildOutDir>$(MSBuildThisFileDirectory)build\BepInEx\plugins\RepairAllEquipped\</BuildOutDir>
   </PropertyGroup>
 
+  <!--
+    SPT 5.0 runs the game under IL2CPP with BepInEx 6. The game and Unity assemblies are the interop
+    assemblies BepInEx generates in BepInEx\interop on first launch, so start the game once before building.
+  -->
   <ItemGroup>
-    <Reference Include="BepInEx"><HintPath>$(SptDir)BepInEx\core\BepInEx.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="0Harmony"><HintPath>$(SptDir)BepInEx\core\0Harmony.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="spt-reflection"><HintPath>$(SptDir)BepInEx\plugins\spt\spt-reflection.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Assembly-CSharp"><HintPath>$(ManagedDir)Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Comfort"><HintPath>$(ManagedDir)Comfort.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="ItemComponent.Types"><HintPath>$(ManagedDir)ItemComponent.Types.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Sirenix.Serialization"><HintPath>$(ManagedDir)Sirenix.Serialization.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Unity.TextMeshPro"><HintPath>$(ManagedDir)Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine"><HintPath>$(ManagedDir)UnityEngine.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedDir)UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(ManagedDir)UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.UI"><HintPath>$(ManagedDir)UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="UnityEngine.UIModule"><HintPath>$(ManagedDir)UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Core"><HintPath>$(BepInExDir)core\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.Common"><HintPath>$(BepInExDir)core\BepInEx.Unity.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(BepInExDir)core\BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Common"><HintPath>$(BepInExDir)core\Il2CppInterop.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(BepInExDir)core\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExDir)core\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTushonka.Reflection"><HintPath>$(BepInExDir)plugins\sptushonka\SPTushonka.Reflection.dll</HintPath><Private>false</Private></Reference>
+
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(InteropDir)Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppSystem"><HintPath>$(InteropDir)Il2CppSystem.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppSystem.Core"><HintPath>$(InteropDir)Il2CppSystem.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(InteropDir)Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Comfort"><HintPath>$(InteropDir)Comfort.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Comfort.Unity"><HintPath>$(InteropDir)Comfort.Unity.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Diz.Jobs"><HintPath>$(InteropDir)Diz.Jobs.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ItemComponent.Types"><HintPath>$(InteropDir)ItemComponent.Types.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sirenix.Serialization"><HintPath>$(InteropDir)Sirenix.Serialization.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(InteropDir)Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(InteropDir)UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(InteropDir)UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(InteropDir)UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(InteropDir)UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(InteropDir)UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>$(InteropDir)UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
   <!-- Copy the built plugin into the SPT install and into build\, both as BepInEx/plugins/RepairAllEquipped -->

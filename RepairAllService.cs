@@ -10,6 +10,7 @@ using EFT.InventoryLogic;
 using EFT.Repairing;
 using EFT.Trading;
 using EFT.UI;
+using SPTushonka.Reflection.Il2Cpp;
 
 namespace RepairAllEquipped
 {
@@ -220,7 +221,7 @@ namespace RepairAllEquipped
 
             if (question != null)
             {
-                bool confirmed = await uiContext.ShowMessageWindow(question, null, () => { }, Plugin.PluginName).WindowResult;
+                bool confirmed = await uiContext.ShowMessageWindow(question, null, () => { }, Plugin.PluginName).WindowResult.AsManaged();
                 if (!confirmed)
                 {
                     return;
@@ -270,7 +271,7 @@ namespace RepairAllEquipped
                     strategy.CurrentRepairer = job.Trader;
                 }
 
-                IResult result = await strategy.RepairItem(amount, null);
+                IResult result = await strategy.RepairItem(amount, null).AsManaged();
                 if (result.Succeed)
                 {
                     repairedItems.Add(job.Item);

@@ -74,6 +74,10 @@ namespace RepairAllEquipped
         private Profile _profile;
         private bool _busy;
 
+        public RepairAllControls(IntPtr pointer) : base(pointer)
+        {
+        }
+
         public static RepairAllControls GetOrCreate(EquipmentBuildPanel panel)
         {
             BuildPanelWatcher watcher = panel.GetComponent<BuildPanelWatcher>();
@@ -93,8 +97,7 @@ namespace RepairAllEquipped
             }
 
             // Own canvas so the controls draw above the panel and receive clicks.
-            var go = new GameObject("RepairAllControls", typeof(RectTransform));
-            go.transform.SetParent(itemsPanel.transform, false);
+            var go = NewUiObject("RepairAllControls", itemsPanel.transform);
             go.transform.SetAsLastSibling();
             go.AddComponent<LayoutElement>().ignoreLayout = true;
             go.AddComponent<Canvas>();
@@ -141,8 +144,7 @@ namespace RepairAllEquipped
             AddChevron(_selectorRect);
             _selectorButton.onClick.AddListener(ToggleList);
 
-            var list = new GameObject("TraderList", typeof(RectTransform));
-            list.transform.SetParent(_root, false);
+            var list = NewUiObject("TraderList", _root);
             _listRect = (RectTransform)list.transform;
             list.AddComponent<Image>().color = ListBackground;
             list.SetActive(false);
@@ -170,8 +172,7 @@ namespace RepairAllEquipped
                 Plugin.UseRepairKits.Value = !Plugin.UseRepairKits.Value;
             });
 
-            var box = new GameObject("Checkbox", typeof(RectTransform));
-            box.transform.SetParent(_kitsRect, false);
+            var box = NewUiObject("Checkbox", _kitsRect);
             Image edge = box.AddComponent<Image>();
             edge.color = CheckboxEdge;
             edge.raycastTarget = false;
@@ -196,8 +197,7 @@ namespace RepairAllEquipped
         /// <summary>The grip at the left of the controls, hidden until the move key is held.</summary>
         private void BuildMoveHandle()
         {
-            var go = new GameObject("MoveHandle", typeof(RectTransform));
-            go.transform.SetParent(_root, false);
+            var go = NewUiObject("MoveHandle", _root);
             _handleRect = (RectTransform)go.transform;
             AddBackground(go).raycastTarget = true;
 
@@ -500,9 +500,9 @@ namespace RepairAllEquipped
         private void OpenList()
         {
             // Rebuild the options each time - the trader list depends on the current session.
-            foreach (Transform child in _listRect.Cast<Transform>().ToList())
+            for (int i = _listRect.childCount - 1; i >= 0; i--)
             {
-                Destroy(child.gameObject);
+                Destroy(_listRect.GetChild(i).gameObject);
             }
 
             var options = RepairAllService.GetRepairTraders()
@@ -603,8 +603,7 @@ namespace RepairAllEquipped
 
         private Button MakeButton(Transform parent, string name, string text, bool withBackground, out TextMeshProUGUI label)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
+            var go = NewUiObject(name, parent);
 
             if (withBackground)
             {
@@ -720,13 +719,24 @@ namespace RepairAllEquipped
 
         private static GameObject NewChild(Transform parent, string name)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
+            var go = NewUiObject(name, parent);
             var rect = (RectTransform)go.transform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
+            return go;
+        }
+
+        /// <summary>
+        /// A new UI object under <paramref name="parent"/>. Adding the RectTransform afterwards, rather than
+        /// passing typeof(RectTransform) to the GameObject constructor, works under IL2CPP as well as Mono.
+        /// </summary>
+        private static GameObject NewUiObject(string name, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.AddComponent<RectTransform>();
+            go.transform.SetParent(parent, false);
             return go;
         }
 

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace RepairAllEquipped
@@ -9,6 +10,10 @@ namespace RepairAllEquipped
     public class BuildPanelWatcher : MonoBehaviour
     {
         public RepairAllControls Controls;
+
+        public BuildPanelWatcher(IntPtr pointer) : base(pointer)
+        {
+        }
 
         private void OnEnable()
         {

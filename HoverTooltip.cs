@@ -13,6 +13,10 @@ namespace RepairAllEquipped
 
         private bool _showing;
 
+        public HoverTooltip(IntPtr pointer) : base(pointer)
+        {
+        }
+
         public void OnPointerEnter(PointerEventData eventData)
         {
             SimpleTooltip tooltip = ItemUiContext.Instance?.Tooltip;
