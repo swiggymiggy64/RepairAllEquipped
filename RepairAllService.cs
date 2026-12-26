@@ -227,7 +227,18 @@ namespace RepairAllEquipped
                 }
             }
 
-            await Execute(plan, repairController, uiContext);
+            // The game raises this event after every kit repair without a null check, and only its own repair
+            // window subscribes to it. Without a subscriber the first kit repair throws and ends the run.
+            Action keepAlive = () => { };
+            repairController.OnSuccessfulRepairChangedEvent += keepAlive;
+            try
+            {
+                await Execute(plan, repairController, uiContext);
+            }
+            finally
+            {
+                repairController.OnSuccessfulRepairChangedEvent -= keepAlive;
+            }
         }
 
         private static async Task Execute(RepairPlan plan, RepairController repairController, ItemUiContext uiContext)

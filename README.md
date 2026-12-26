@@ -88,7 +88,7 @@ counts the first kit's points in that case but still drains all of them.
 ## Installation
 
 1. Download the latest 1.x release zip, for example
-   `RepairAllEquipped-1.2.0.zip`.
+   `RepairAllEquipped-1.2.1.zip`.
 2. Extract it into your SPT folder (the one with `EscapeFromTarkov.exe`). This
    puts `RepairAllEquipped.dll` in `BepInEx\plugins\RepairAllEquipped\`.
 3. Start the game. The button appears on the character screen, just above the
