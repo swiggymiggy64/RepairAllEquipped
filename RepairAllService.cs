@@ -228,7 +228,19 @@ namespace RepairAllEquipped
                 }
             }
 
-            await Execute(plan, repairController, uiContext);
+            // The game raises this event after every kit repair without a null check, and only its own repair
+            // window subscribes to it. Without a subscriber the first kit repair throws and ends the run.
+            // Keep one Il2Cpp delegate: converting the lambda twice would make remove miss it.
+            Il2CppSystem.Action keepAlive = (Action)(() => { });
+            repairController.add_OnSuccessfulRepairChangedEvent(keepAlive);
+            try
+            {
+                await Execute(plan, repairController, uiContext);
+            }
+            finally
+            {
+                repairController.remove_OnSuccessfulRepairChangedEvent(keepAlive);
+            }
         }
 
         private static async Task Execute(RepairPlan plan, RepairController repairController, ItemUiContext uiContext)
