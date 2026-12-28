@@ -8,12 +8,12 @@ using UnityEngine;
 namespace RepairAllEquipped
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    [BepInDependency("com.sptushonka.core", "5.0.0")]
+    [BepInDependency("com.sptushonka.core", "~5.0.0")]
     public class Plugin : BasePlugin
     {
         public const string PluginGuid = "com.mad-mike333.repairallequipped";
         public const string PluginName = "Repair All Equipped";
-        public const string PluginVersion = "2.0.1";
+        public const string PluginVersion = "2.0.2";
 
         /// <summary>Furthest the controls can be placed from the weight/health bar, either way.</summary>
         internal const float PositionLimit = 1000f;
