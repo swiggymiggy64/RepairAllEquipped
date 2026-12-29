@@ -13,7 +13,7 @@ namespace RepairAllEquipped
     {
         public const string PluginGuid = "com.mad-mike333.repairallequipped";
         public const string PluginName = "Repair All Equipped";
-        public const string PluginVersion = "2.0.2";
+        public const string PluginVersion = "2.0.3";
 
         /// <summary>Furthest the controls can be placed from the weight/health bar, either way.</summary>
         internal const float PositionLimit = 1000f;

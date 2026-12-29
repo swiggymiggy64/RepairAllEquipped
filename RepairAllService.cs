@@ -591,7 +591,8 @@ namespace RepairAllEquipped
                 return 0;
             }
 
-            return InventoryExtension.GetMoneySums(stash.Grid.ContainedItems.Keys).TryGetValue(ECurrencyType.RUB, out int rubles)
+            // GetMoneySums only counts the items it is given, so include what is inside money cases and other containers.
+            return InventoryExtension.GetMoneySums(stash.GetAllItems()).TryGetValue(ECurrencyType.RUB, out int rubles)
                 ? rubles
                 : 0;
         }
